@@ -22,6 +22,8 @@
 #include <QFontDialog>
 
 #include <QFileDialog>
+#include <QTextBrowser>
+#include <QVBoxLayout>
 #include <memory>
 //#include "gcalc.h"
 
@@ -991,6 +993,8 @@ void MainWindow::on_lineEdit_returnPressed()
     ui->lineEdit->clear();
 }
 
+// The help opens in its own window, so it no longer fills the output and can
+// stay open beside it. Opening it again brings the same window to the front.
 void MainWindow::shorthelp()
 {
     QString color="";
@@ -998,7 +1002,12 @@ void MainWindow::shorthelp()
         color="blue";
     else
         color="lightblue";
-    writetmpfile("<br><h1>Short help</h1><br>");
+
+    QString help;
+    // each line was one paragraph in the output; keep that layout here
+    auto writetmpfile = [&help](const QString &line) { help += "<p>" + line + "</p>"; };
+
+    writetmpfile("<h1>Short help</h1>");
     writetmpfile("<b>All functions are available from the Menu</b>");
     writetmpfile("<b>By shortcut following functions are available</b>");
     writetmpfile("<font color=\""+color+"\">(Ctrl-S)</font> <b>Date search</b> connect number to dates spanning the active year.");
@@ -1040,6 +1049,26 @@ void MainWindow::shorthelp()
         writetmpfile("Change <b>Date Style</b> from The Edit menu");
         writetmpfile("<br><b>© jonssofh@hotmail.com</b><br>");
 
+    if (!helpWindow) {
+        helpWindow = new QDialog(this, Qt::Window);   // a normal window: not modal, can stay open
+        helpWindow->setAttribute(Qt::WA_DeleteOnClose);
+        helpWindow->setWindowTitle("Gematria Analyzer - Help");
+        auto *browser = new QTextBrowser(helpWindow);
+        browser->setObjectName("helpBrowser");
+        browser->setOpenExternalLinks(true);
+        auto *layout = new QVBoxLayout(helpWindow);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->addWidget(browser);
+        helpWindow->resize(760, 820);
+    }
+    auto *browser = helpWindow->findChild<QTextBrowser *>("helpBrowser");
+    // same colours as the output, so night mode carries over
+    browser->setStyleSheet(nightmode ? "background-color: #1a1a1a; color: lightgrey" : "");
+    browser->setFont(ui->textBrowser->font());
+    browser->setHtml("<html>" + help + "</html>");
+    helpWindow->show();
+    helpWindow->raise();
+    helpWindow->activateWindow();
 }
 
 void MainWindow::welcome()

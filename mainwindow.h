@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include <QDialog>
+#include <QPointer>
 #include <QLabel>
 #include "gcalc.h"
 #include "calwindow.h"
@@ -145,6 +146,7 @@ private:
     CalWindow *Calwindow;
     HttpDownload *Httpdownload;
     headDialog *headdialog;
+    QPointer<QDialog> helpWindow;   // the help, in its own window instead of the output
     void calc(QString calcstr);
 
 
