@@ -1,0 +1,3 @@
+# Hunspell dictionaries go into the program byte for byte: no line-ending conversion
+dictionaries/*.aff -text
+dictionaries/*.dic -text

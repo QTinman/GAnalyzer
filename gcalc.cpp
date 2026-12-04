@@ -4,6 +4,8 @@
 #include <QDebug>
 #include <QDate>
 #include <QFile>
+#include "ciphers.h"
+#include "cipherselection.h"
 #include <QtCore>
 #include <QMessageBox>
 
@@ -532,12 +534,21 @@ void readsolarfile(int dd, int mm, int year)
     }
    }
     myfile.close();
-    for (counter=0;counter<250;counter++) {
-    ss << "Counter " << counter << " - Weeks " << zerodays[0][counter] << " and days " << zerodays[1][counter] << " - months " << zerodays[2][counter] << " and days " << zerodays[3][counter]
-          << " - date " << zerodays[4][counter] << "/" << zerodays[5][counter] << "/" << zerodays[6][counter] << " - type " << zerodays[7][counter] << "\n";
-   savetotemp(ss.str());
-   ss.str("");
-}
+
+    // A debug dump of the whole eclipse table used to be written here: 250
+    // lines, each handed to savetotemp(), which opens temp.txt twice - once to
+    // read, once to append - and closes it again. Five hundred file operations
+    // every time the eclipse file is read.
+    //
+    // runanalyze() reads it once per phrase, and date2history() calls
+    // runanalyze() for every line of the history file, so comparing a date
+    // against two hundred stored phrases meant a hundred thousand opens of
+    // temp.txt. It was the whole of the two and a half seconds this function
+    // took, and the reason Date-to-history and Compare-phrase-to-history never
+    // finished.
+    //
+    // Nothing reads temp.txt. The only other call to savetotemp() in the
+    // program is commented out.
 }
 
 
@@ -3066,6 +3077,62 @@ QString printword(string line, char save, bool header, bool simpleprint)
           logline << "Fibonacci : &emsp;" << charnumeric(0,0,line,6) << formattext(std::to_string(ns11),1,1) << " Prime? "<< isprime(ns11, primes) << " Triangular? " << istriangular(ns11) << "<br>";
           buffer += tobuffer(QString::fromStdString(logline.str()));
           savelog(logline.str());
+      }
+
+      // The ciphers added after this function was written, each printed only if
+      // the user has turned it on. Appended after the eleven above rather than
+      // woven among them, so every line that existed before this change still
+      // reads exactly as it did.
+      //
+      // No letter-by-letter breakdown: charnumeric() builds "1+2+3=" from
+      // getwordnumericvalue(), which does not know these ciphers. Printing the
+      // total alone is honest; printing a breakdown from the wrong engine would
+      // not be.
+      {
+          const QVector<int> extra = cipherselection::enabled();
+
+          for (int i = 0; i < extra.size(); ++i) {
+              const int id = extra.at(i);
+
+              if (id <= ciphers::Fibonacci)
+                  continue;   // handled above, in its original wording
+
+              const ciphers::CipherValue value = ciphers::valueOf(QString::fromStdString(line), id);
+
+              logline.str("");
+              logline << ciphers::name(id).toStdString() << " : &emsp;"
+                      << formattext(value.toString().toStdString(), 1, 1);
+
+              // The prime and triangular tests have a domain, and it is narrow.
+              //
+              // istriangular() counts up to its argument one at a time, so it
+              // costs the value itself in iterations; and both functions read
+              // anything >= 100000 as a "do not format" flag and subtract that
+              // much before answering. Every cipher they were written for tops
+              // out in the low thousands.
+              //
+              // Word Square and Multiplicative do not. Multiplicative passes
+              // sixty-four bits in twelve letters, and the first version of this
+              // loop cast that to int - truncating to something near two billion
+              // and sending istriangular() off to count to it, twice per
+              // iteration with a square root each time. The window never
+              // appeared and the only way out was to kill the program.
+              //
+              // So: ask only where the answer means something, and say nothing
+              // rather than something wrong.
+              const bool testable = !value.isBig()
+                                 && value.toLongLong() >= 0
+                                 && value.toLongLong() < 100000;
+
+              if (testable) {
+                  const int v = static_cast<int>(value.toLongLong());
+                  logline << " Prime? " << isprime(v, primes) << " Triangular? " << istriangular(v);
+              }
+
+              logline << "<br>";
+              buffer += tobuffer(QString::fromStdString(logline.str()));
+              savelog(logline.str());
+          }
       }
     }
     if (simpleprint) {

@@ -3,11 +3,14 @@
 #include "ui_inputdialog.h"
 #include "ui_selectdialog.h"
 #include "ui_rankdialog.h"
+#include "analyzerdialog.h"
 #include "cipherdialog.h"
+#include "cipherselection.h"
 #include "rankdialog.h"
 #include "calwindow.h"
 #include "httpdownload.h"
 #include "headdialog.h"
+#include "spellcheck.h"
 #include <QtCore>
 #include <QDate>
 #include <QRegularExpression>
@@ -20,6 +23,8 @@
 #include <QFontDialog>
 
 #include <QFileDialog>
+#include <QTextBrowser>
+#include <QVBoxLayout>
 #include <memory>
 //#include "gcalc.h"
 
@@ -99,10 +104,6 @@ MainWindow::MainWindow(QWidget *parent)
     if (eudate) ui->action_Eu_date->setText("Date DMY");
     else ui->action_Eu_date->setText("Date MDY");
     SieveOfEratosthenes(primes);
-    //QtSpell::TextEditChecker checker;
-    //m_checker = new QtSpell::TextEditChecker(this);
-    //checker.setLanguage("en_CH");
-    //checker.setTextEdit(ui->textBrowser);
 
     QString historyfile = loadsettings("historyfile").toString();
     if (historyfile == "") savesettings("historyfile","history.txt");
@@ -161,6 +162,20 @@ MainWindow::MainWindow(QWidget *parent)
     }
     if (nightmode) ui->textBrowser->setStyleSheet("background-color: #1a1a1a; color: lightgrey");
     if (nightmode) ui->lineEdit->setStyleSheet("background-color: #1a1a1a; color: white");
+
+    // English spell check on the input line: misspelled words are underlined,
+    // right-click offers suggestions. Edit > Spell check turns it off; on by default.
+    spellHighlighter = new SpellHighlighter(ui->lineEdit);
+    QAction *spellAction = new QAction("Spell check", this);
+    spellAction->setCheckable(true);
+    spellAction->setChecked(readSettings("settings.txt","spellcheck") != "false");
+    spellHighlighter->setEnabled(spellAction->isChecked());
+    connect(spellAction, &QAction::toggled, this, [this](bool on) {
+        spellHighlighter->setEnabled(on);
+        writeSettings("settings.txt","spellcheck", on ? "true" : "false");
+    });
+    ui->menu_Edit->addAction(spellAction);
+
     setCentralWidget(ui->groupBox);
     //setCentralWidget(ui->centralwidget);
     ui->lineEdit->focusWidget();
@@ -179,6 +194,26 @@ MainWindow::MainWindow(QWidget *parent)
             //int curr_locale = QLocale().language();
             //qDebug() << " String ="<< curr_locale << endl;
     if (DW=="true") welcome();
+
+    // Reads the stored cipher selection and sets the seven legacy globals from
+    // it. Anything with no stored setting stays off, so a user who has never
+    // opened the cipher dialog sees the same columns as before this change.
+    cipherselection::load();
+
+    // The Analyzer menu is added here rather than to mainwindow.ui because the
+    // generated ui_*.h headers are committed in this repository: a .ui change
+    // needs a matching regeneration, and silently compiles against the old
+    // header when that is forgotten. One menu item is not worth that risk.
+    QMenu *analyzerMenu = menuBar()->addMenu(tr("&Analyzer"));
+    QAction *againstHistory = analyzerMenu->addAction(tr("Analyze against &history..."));
+
+    againstHistory->setShortcut(QKeySequence("Ctrl+Shift+A"));
+    againstHistory->setStatusTip(tr("Find stored words that share a cipher value with a phrase"));
+
+    connect(againstHistory, &QAction::triggered, this, [this]() {
+        AnalyzerDialog dialog(this);
+        dialog.exec();
+    });
 
     //qDebug() << MainWindow::width() << " " << MainWindow::x() << " " << ui->textBrowser->width();
 }
@@ -970,6 +1005,8 @@ void MainWindow::on_lineEdit_returnPressed()
     ui->lineEdit->clear();
 }
 
+// The help opens in its own window, so it no longer fills the output and can
+// stay open beside it. Opening it again brings the same window to the front.
 void MainWindow::shorthelp()
 {
     QString color="";
@@ -977,7 +1014,12 @@ void MainWindow::shorthelp()
         color="blue";
     else
         color="lightblue";
-    writetmpfile("<br><h1>Short help</h1><br>");
+
+    QString help;
+    // each line was one paragraph in the output; keep that layout here
+    auto writetmpfile = [&help](const QString &line) { help += "<p>" + line + "</p>"; };
+
+    writetmpfile("<h1>Short help</h1>");
     writetmpfile("<b>All functions are available from the Menu</b>");
     writetmpfile("<b>By shortcut following functions are available</b>");
     writetmpfile("<font color=\""+color+"\">(Ctrl-S)</font> <b>Date search</b> connect number to dates spanning the active year.");
@@ -1019,6 +1061,26 @@ void MainWindow::shorthelp()
         writetmpfile("Change <b>Date Style</b> from The Edit menu");
         writetmpfile("<br><b>© jonssofh@hotmail.com</b><br>");
 
+    if (!helpWindow) {
+        helpWindow = new QDialog(this, Qt::Window);   // a normal window: not modal, can stay open
+        helpWindow->setAttribute(Qt::WA_DeleteOnClose);
+        helpWindow->setWindowTitle("Gematria Analyzer - Help");
+        auto *browser = new QTextBrowser(helpWindow);
+        browser->setObjectName("helpBrowser");
+        browser->setOpenExternalLinks(true);
+        auto *layout = new QVBoxLayout(helpWindow);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->addWidget(browser);
+        helpWindow->resize(760, 820);
+    }
+    auto *browser = helpWindow->findChild<QTextBrowser *>("helpBrowser");
+    // same colours as the output, so night mode carries over
+    browser->setStyleSheet(nightmode ? "background-color: #1a1a1a; color: lightgrey" : "");
+    browser->setFont(ui->textBrowser->font());
+    browser->setHtml("<html>" + help + "</html>");
+    helpWindow->show();
+    helpWindow->raise();
+    helpWindow->activateWindow();
 }
 
 void MainWindow::welcome()
@@ -1316,7 +1378,7 @@ void MainWindow::on_actionAbout_triggered()
    // QMessageBox::about(this,"About Gematria Analyzer","Version 0.2.3 <br>Gematria Analyzer is a free software created for playing with the English language. Support is most appreciated.");
     QMessageBox msgBox;
     msgBox.setWindowTitle("About Gematria Analyzer");
-    msgBox.setText(tr("Version 0.2.7 <br>Gematria Analyzer is a free software created for playing with the English language"));
+    msgBox.setText(tr("Version 0.4.0 <br>Gematria Analyzer is a free software created for playing with the English language"));
     QAbstractButton* pButtonYes = msgBox.addButton(tr("Donate!"), QMessageBox::YesRole);
     msgBox.addButton(tr("Ok"), QMessageBox::NoRole);
 
