@@ -80,3 +80,6 @@ RESOURCES += \
 DEFINES += HUNSPELL_STATIC
 INCLUDEPATH += 3rdparty/hunspell/src
 SOURCES += $$files(3rdparty/hunspell/src/*.cxx)
+
+# The program's icon in Explorer, on shortcuts and in the taskbar (16 to 256 px).
+RC_ICONS = g_black.ico
