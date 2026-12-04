@@ -10,6 +10,7 @@
 #include "calwindow.h"
 #include "httpdownload.h"
 #include "headdialog.h"
+#include "spellcheck.h"
 #include <QtCore>
 #include <QDate>
 #include <QRegularExpression>
@@ -103,10 +104,6 @@ MainWindow::MainWindow(QWidget *parent)
     if (eudate) ui->action_Eu_date->setText("Date DMY");
     else ui->action_Eu_date->setText("Date MDY");
     SieveOfEratosthenes(primes);
-    //QtSpell::TextEditChecker checker;
-    //m_checker = new QtSpell::TextEditChecker(this);
-    //checker.setLanguage("en_CH");
-    //checker.setTextEdit(ui->textBrowser);
 
     QString historyfile = loadsettings("historyfile").toString();
     if (historyfile == "") savesettings("historyfile","history.txt");
@@ -165,6 +162,20 @@ MainWindow::MainWindow(QWidget *parent)
     }
     if (nightmode) ui->textBrowser->setStyleSheet("background-color: #1a1a1a; color: lightgrey");
     if (nightmode) ui->lineEdit->setStyleSheet("background-color: #1a1a1a; color: white");
+
+    // English spell check on the input line: misspelled words are underlined,
+    // right-click offers suggestions. Edit > Spell check turns it off; on by default.
+    spellHighlighter = new SpellHighlighter(ui->lineEdit);
+    QAction *spellAction = new QAction("Spell check", this);
+    spellAction->setCheckable(true);
+    spellAction->setChecked(readSettings("settings.txt","spellcheck") != "false");
+    spellHighlighter->setEnabled(spellAction->isChecked());
+    connect(spellAction, &QAction::toggled, this, [this](bool on) {
+        spellHighlighter->setEnabled(on);
+        writeSettings("settings.txt","spellcheck", on ? "true" : "false");
+    });
+    ui->menu_Edit->addAction(spellAction);
+
     setCentralWidget(ui->groupBox);
     //setCentralWidget(ui->centralwidget);
     ui->lineEdit->focusWidget();

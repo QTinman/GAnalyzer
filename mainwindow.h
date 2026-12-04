@@ -147,6 +147,7 @@ private:
     HttpDownload *Httpdownload;
     headDialog *headdialog;
     QPointer<QDialog> helpWindow;   // the help, in its own window instead of the output
+    class SpellHighlighter *spellHighlighter = nullptr;   // spell check on the input line
     void calc(QString calcstr);
 
 

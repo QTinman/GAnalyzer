@@ -2,4 +2,8 @@
     <qresource prefix="/new/icon">
         <file>g_black.png</file>
     </qresource>
+    <qresource prefix="/dictionaries">
+        <file alias="en_US.aff">dictionaries/en_US.aff</file>
+        <file alias="en_US.dic">dictionaries/en_US.dic</file>
+    </qresource>
 </RCC>

@@ -35,6 +35,7 @@ SOURCES += \
     main.cpp \
     mainwindow.cpp \
     rankdialog.cpp \
+    spellcheck.cpp \
     tools.cpp
 
 HEADERS += \
@@ -53,6 +54,7 @@ HEADERS += \
     httpdownload.h \
     mainwindow.h \
     rankdialog.h \
+    spellcheck.h \
     tools.h
 
 FORMS += \
@@ -71,3 +73,10 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 
 RESOURCES += \
     resources.qrc
+
+# Hunspell 1.7.2, built into the program for the input line's spell check.
+# Its sources are in 3rdparty/hunspell (LGPL 2.1+/GPL 2+/MPL 1.1); the en_US
+# dictionary (SCOWL, see dictionaries/README_en_US.txt) is a resource.
+DEFINES += HUNSPELL_STATIC
+INCLUDEPATH += 3rdparty/hunspell/src
+SOURCES += $$files(3rdparty/hunspell/src/*.cxx)
