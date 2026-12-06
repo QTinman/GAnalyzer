@@ -68,6 +68,25 @@ FORMS += \
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
+else: unix:!android:!macx {
+    # Linux: "make install" puts the program in the application menu with its
+    # icon, and packaging/build-rpm.sh wraps the same files in an RPM.
+    isEmpty(PREFIX): PREFIX = /usr/local
+    target.path = $$PREFIX/bin
+
+    # The menu entry runs this, which starts the program in Documents/GAnalyzer.
+    launcher.files = packaging/linux/ganalyzer-launch
+    launcher.path = $$PREFIX/bin
+    desktop.files = packaging/linux/ganalyzer.desktop
+    desktop.path = $$PREFIX/share/applications
+    # The same drawings as g_black.ico, one PNG per size.
+    icons.files = packaging/linux/icons/hicolor
+    icons.path = $$PREFIX/share/icons
+    # The lists the program ships with; the launcher copies them on first start.
+    lists.files = history.txt solareclipse.txt newssources.txt
+    lists.path = $$PREFIX/share/ganalyzer
+    INSTALLS += launcher desktop icons lists
+}
 else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
 

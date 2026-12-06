@@ -18,3 +18,7 @@ Makefile*
 .qmake.stash
 debug/
 release/
+
+# Linux packaging output
+build-release/
+packaging/dist/
