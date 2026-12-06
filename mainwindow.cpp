@@ -1378,7 +1378,7 @@ void MainWindow::on_actionAbout_triggered()
    // QMessageBox::about(this,"About Gematria Analyzer","Version 0.2.3 <br>Gematria Analyzer is a free software created for playing with the English language. Support is most appreciated.");
     QMessageBox msgBox;
     msgBox.setWindowTitle("About Gematria Analyzer");
-    msgBox.setText(tr("Version 0.4.0 <br>Gematria Analyzer is a free software created for playing with the English language"));
+    msgBox.setText(tr("Version 0.4.1 <br>Gematria Analyzer is a free software created for playing with the English language"));
     QAbstractButton* pButtonYes = msgBox.addButton(tr("Donate!"), QMessageBox::YesRole);
     msgBox.addButton(tr("Ok"), QMessageBox::NoRole);
 
