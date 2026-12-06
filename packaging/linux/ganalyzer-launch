@@ -1,0 +1,42 @@
+#!/bin/sh
+# Starts Gematria Analyzer from the application menu.
+#
+# The program keeps its files in the folder it is started from: settings.txt,
+# history.txt, solareclipse.txt, newssources.txt and what it fetches. A menu
+# entry would start it in the home folder, so this starts it in
+# Documents/GAnalyzer instead, and on the first start puts the three lists the
+# program ships with there. Program and data are apart: updating or removing
+# the package never touches that folder, and a list you have edited is never
+# overwritten.
+#
+# Set GANALYZER_HOME to keep the files somewhere else. Running "gana8" itself
+# from a terminal still uses the current folder, as it always has.
+
+# Where this script is, worked out before changing folder: started as
+# ./ganalyzer-launch, $0 only means something from the folder it was typed in.
+here=$(dirname "$(readlink -f "$0")")
+share="$here/../share/ganalyzer"
+
+docs=$(xdg-user-dir DOCUMENTS 2>/dev/null)
+if [ -z "$docs" ] || [ "$docs" = "$HOME" ] || [ ! -d "$docs" ]; then
+    docs="$HOME/Documents"
+fi
+data="${GANALYZER_HOME:-$docs/GAnalyzer}"
+
+mkdir -p "$data" && cd "$data" || {
+    echo "ganalyzer-launch: cannot use data folder $data" >&2
+    exit 1
+}
+
+for list in history.txt solareclipse.txt newssources.txt; do
+    if [ ! -e "$list" ] && [ -r "$share/$list" ]; then
+        cp "$share/$list" "$list"
+    fi
+done
+
+# The program is installed beside this script. Failing that, whichever gana8
+# is on the PATH.
+if [ -x "$here/gana8" ]; then
+    exec "$here/gana8" "$@"
+fi
+exec gana8 "$@"

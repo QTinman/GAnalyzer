@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Gematria Analyzer
+GenericName=Gematria calculator
+Comment=Gematria ciphers, dates and headlines
+Exec=ganalyzer-launch
+Icon=ganalyzer
+Terminal=false
+Categories=Education;Qt;
+Keywords=gematria;cipher;numerology;dates;
+StartupWMClass=gana8

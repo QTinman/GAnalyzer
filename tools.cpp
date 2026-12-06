@@ -863,26 +863,25 @@ QString readSettings(string file, string entry)
     ifstream filein(file); //File to read from
     if(!filein)
     {
+        // No settings file yet, which is every first start in a new folder.
+        // The loop below used to run anyway: a stream that never opened never
+        // reaches its end, so it went round for ever, adding to strTemp until
+        // the system ran out of memory and killed the program.
         createSettings(file,entry);
-        cout << "Error opening files!" << endl;
-        //return 1;
+        return "none";
     }
     string strTemp;
-    bool found = false;
-    while(!filein.eof())
-    //while(filein >> strTemp)
+    while(getline(filein,strTemp))
     {
-        getline(filein,strTemp);
-
         if(strTemp.substr(0,strReplace.length()) == strReplace){
-            found = true;
-            return QString::fromStdString(strTemp.substr(strReplace.length(),strTemp.length()-strReplace.length()));
+            string value = strTemp.substr(strReplace.length(),strTemp.length()-strReplace.length());
+            // "entry=" with nothing after it is what createSettings writes for
+            // a setting that has never been chosen: not set, the same as absent.
+            if (value.empty()) return "none";
+            return QString::fromStdString(value);
         }
-        strTemp += "\n";
-
-
     }
-    if(!found) createSettings(file,entry);
+    createSettings(file,entry);
     return "none";
 }
 
@@ -900,23 +899,25 @@ void writeSettings(const char file[], string entry,string settings)
     }
 
     string strTemp;
-    //bool found = false;
-    while(!filein.eof())
-    //while(filein >> strTemp)
+    bool found = false;
+    // getline as the condition: with no settings file the old eof() test never
+    // came true and this loop never ended.
+    while(getline(filein,strTemp))
     {
-        getline(filein,strTemp);
         if(strTemp.substr(0,strReplace.length()) == strReplace){
-
+            // Only the first line for an entry is kept; a second one could
+            // never be read back.
+            if (found) continue;
             strTemp = strNew;
-            //qDebug() << QString::fromStdString(strTemp);
-            //found = true;
+            found = true;
         }
         if (strTemp != "") {
             strTemp += "\n";
             fileout << strTemp;
         }
-        //if(found) break;
     }
+    // A setting that had no line yet gets one, instead of being dropped.
+    if (!found) fileout << strNew << "\n";
 
 
     filein.close();
